@@ -2,7 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/widgets/widgets.dart';
 import '../features/analytics/presentation/analytics_screen.dart';
+import '../features/decks/presentation/deck_details_screen.dart';
+import '../features/decks/presentation/deck_form_screen.dart';
 import '../features/decks/presentation/decks_screen.dart';
 import '../features/home/presentation/today_screen.dart';
 import '../features/onboarding/data/onboarding_providers.dart';
@@ -11,14 +14,20 @@ import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import 'app_shell.dart';
 
-/// Centralized route paths and names for FlashFlow.
+/// Centralized route paths and helpers for FlashFlow.
 abstract final class AppRoutes {
   static const String launch = '/launch';
   static const String onboarding = '/onboarding';
   static const String today = '/today';
   static const String decks = '/decks';
+  static const String deckCreate = '/decks/new';
+  static const String deckDetails = '/decks/:deckId';
+  static const String deckEdit = '/decks/:deckId/edit';
   static const String stats = '/stats';
   static const String settings = '/settings';
+
+  static String deckDetailsPath(int deckId) => '/decks/$deckId';
+  static String deckEditPath(int deckId) => '/decks/$deckId/edit';
 }
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -100,6 +109,45 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 name: 'decks',
                 pageBuilder: (context, state) =>
                     const NoTransitionPage(child: DecksScreen()),
+                routes: [
+                  // Declared before `:deckId` so `/decks/new` never collides.
+                  GoRoute(
+                    path: 'new',
+                    name: 'deckCreate',
+                    parentNavigatorKey: _rootNavigatorKey,
+                    builder: (context, state) => const DeckFormScreen(),
+                  ),
+                  GoRoute(
+                    path: ':deckId',
+                    name: 'deckDetails',
+                    parentNavigatorKey: _rootNavigatorKey,
+                    builder: (context, state) {
+                      final deckId = int.tryParse(
+                        state.pathParameters['deckId'] ?? '',
+                      );
+                      if (deckId == null || deckId <= 0) {
+                        return const _InvalidDeckRouteScreen();
+                      }
+                      return DeckDetailsScreen(deckId: deckId);
+                    },
+                    routes: [
+                      GoRoute(
+                        path: 'edit',
+                        name: 'deckEdit',
+                        parentNavigatorKey: _rootNavigatorKey,
+                        builder: (context, state) {
+                          final deckId = int.tryParse(
+                            state.pathParameters['deckId'] ?? '',
+                          );
+                          if (deckId == null || deckId <= 0) {
+                            return const _InvalidDeckRouteScreen();
+                          }
+                          return DeckFormScreen(deckId: deckId);
+                        },
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),
@@ -135,3 +183,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
   return router;
 });
+
+class _InvalidDeckRouteScreen extends StatelessWidget {
+  const _InvalidDeckRouteScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Deck')),
+      body: EmptyStateView(
+        icon: Icons.folder_off_outlined,
+        title: 'Invalid deck link',
+        message: 'The requested deck could not be found.',
+        actionLabel: 'Back to My Decks',
+        onAction: () => context.go(AppRoutes.decks),
+      ),
+    );
+  }
+}

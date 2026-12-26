@@ -5,6 +5,8 @@ import '../../../core/database/daos/decks_dao.dart';
 import '../../../core/database/database_exception.dart';
 import '../domain/deck.dart';
 import '../domain/deck_repository.dart';
+import '../domain/deck_summary.dart';
+import '../domain/deck_validator.dart';
 import 'deck_mapper.dart';
 
 /// Drift SQLite implementation of [DeckRepository].
@@ -19,17 +21,24 @@ class DriftDeckRepository implements DeckRepository {
     String description = '',
     int color = 0xFF17B8A6,
   }) {
-    final trimmedName = name.trim();
-    if (trimmedName.isEmpty) {
-      throw const DatabaseOperationException('Deck name cannot be empty.');
+    final nameError = DeckValidator.validateName(name);
+    if (nameError != null) {
+      throw DatabaseOperationException(nameError);
     }
+    final descriptionError = DeckValidator.validateDescription(description);
+    if (descriptionError != null) {
+      throw DatabaseOperationException(descriptionError);
+    }
+
+    final trimmedName = DeckValidator.normalizeName(name);
+    final trimmedDescription = DeckValidator.normalizeDescription(description);
 
     return runDatabaseOperation('Failed to create deck.', () async {
       final now = DateTime.now();
       final id = await _dao.insertDeck(
         DecksCompanion.insert(
           name: trimmedName,
-          description: Value(description.trim()),
+          description: Value(trimmedDescription),
           color: Value(color),
           createdAt: Value(now),
           updatedAt: Value(now),
@@ -61,6 +70,13 @@ class DriftDeckRepository implements DeckRepository {
   }
 
   @override
+  Stream<List<DeckSummary>> watchDecksWithStats({DateTime? asOf}) {
+    return _dao
+        .watchDecksWithStats(asOf: asOf ?? DateTime.now())
+        .map((rows) => rows.map((row) => row.toDomain()).toList(growable: false));
+  }
+
+  @override
   Future<Deck?> getDeckById(int id) {
     return runDatabaseOperation('Failed to load deck #$id.', () async {
       final row = await _dao.getDeckById(id);
@@ -69,11 +85,29 @@ class DriftDeckRepository implements DeckRepository {
   }
 
   @override
+  Stream<DeckSummary?> watchDeckSummaryById(int id, {DateTime? asOf}) {
+    return _dao
+        .watchDeckWithStatsById(id, asOf: asOf ?? DateTime.now())
+        .map((row) => row?.toDomain());
+  }
+
+  @override
   Future<Deck> updateDeck(Deck deck) {
-    final trimmedName = deck.name.trim();
-    if (trimmedName.isEmpty) {
-      throw const DatabaseOperationException('Deck name cannot be empty.');
+    final nameError = DeckValidator.validateName(deck.name);
+    if (nameError != null) {
+      throw DatabaseOperationException(nameError);
     }
+    final descriptionError = DeckValidator.validateDescription(
+      deck.description,
+    );
+    if (descriptionError != null) {
+      throw DatabaseOperationException(descriptionError);
+    }
+
+    final trimmedName = DeckValidator.normalizeName(deck.name);
+    final trimmedDescription = DeckValidator.normalizeDescription(
+      deck.description,
+    );
 
     return runDatabaseOperation('Failed to update deck #${deck.id}.', () async {
       final now = DateTime.now();
@@ -81,7 +115,7 @@ class DriftDeckRepository implements DeckRepository {
         deck.id,
         DecksCompanion(
           name: Value(trimmedName),
-          description: Value(deck.description.trim()),
+          description: Value(trimmedDescription),
           color: Value(deck.color),
           updatedAt: Value(now),
         ),

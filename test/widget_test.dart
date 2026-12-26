@@ -44,7 +44,8 @@ void main() {
     // Switch to Decks
     await tester.tap(find.text('Decks'));
     await tester.pumpAndSettle();
-    expect(find.text('Your decks will live here'), findsOneWidget);
+    expect(find.text('My Decks'), findsOneWidget);
+    expect(find.text('No decks yet'), findsOneWidget);
 
     // Switch to Stats
     await tester.tap(find.text('Stats'));
@@ -55,6 +56,9 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     expect(find.text('Theme Mode'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 50));
   });
 
   testWidgets('ThemeMode defaults to system and updates from Settings', (
@@ -92,5 +96,8 @@ void main() {
     await tester.tap(find.text('System'));
     await tester.pumpAndSettle();
     expect(container.read(themeModeProvider), ThemeMode.system);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 50));
   });
 }
