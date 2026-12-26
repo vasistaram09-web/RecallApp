@@ -1,3 +1,4 @@
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,15 +6,38 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flashflow/app/app.dart';
 import 'package:flashflow/app/theme/theme.dart';
 import 'package:flashflow/core/constants/app_constants.dart';
+import 'package:flashflow/core/database/app_database.dart';
+import 'package:flashflow/core/database/database_provider.dart';
+import 'package:flashflow/features/onboarding/domain/onboarding_state.dart';
+import 'package:flashflow/features/settings/data/drift_settings_repository.dart';
+
+Future<AppDatabase> _createCompletedOnboardingDb() async {
+  final db = AppDatabase.forTesting(NativeDatabase.memory());
+  final settings = DriftSettingsRepository(db.appSettingsDao);
+  await settings.saveSetting(key: OnboardingKeys.completed, value: 'true');
+  await settings.saveSetting(
+    key: OnboardingKeys.version,
+    value: OnboardingKeys.currentVersion.toString(),
+  );
+  return db;
+}
 
 void main() {
   testWidgets('App boots on Today tab and switches across all four tabs', (
     tester,
   ) async {
-    await tester.pumpWidget(const ProviderScope(child: FlashFlowApp()));
+    final db = await _createCompletedOnboardingDb();
+    addTearDown(db.close);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [appDatabaseProvider.overrideWithValue(db)],
+        child: const FlashFlowApp(),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    // Initial route is Today
+    // Initial route for returning user is Today
     expect(find.text(AppConstants.tagline), findsOneWidget);
     expect(find.text('Today at a Glance'), findsOneWidget);
 
@@ -36,7 +60,12 @@ void main() {
   testWidgets('ThemeMode defaults to system and updates from Settings', (
     tester,
   ) async {
-    final container = ProviderContainer();
+    final db = await _createCompletedOnboardingDb();
+    addTearDown(db.close);
+
+    final container = ProviderContainer(
+      overrides: [appDatabaseProvider.overrideWithValue(db)],
+    );
     addTearDown(container.dispose);
 
     expect(container.read(themeModeProvider), ThemeMode.system);
