@@ -1,0 +1,114 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme/theme.dart';
+import '../../../core/constants/app_constants.dart';
+import '../../../core/widgets/widgets.dart';
+
+/// Module 1 Settings screen featuring live System / Light / Dark theme switching.
+///
+/// Additional study, FSRS, and data preferences will be added in Module 10.
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final brand = FlashFlowTheme.of(context);
+    final themeMode = ref.watch(themeModeProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: SafeArea(
+        top: false,
+        child: ListView(
+          padding: AppSpacing.screenPadding,
+          children: [
+            const SectionHeader(
+              title: 'Appearance',
+              subtitle: 'Choose how FlashFlow looks on this device',
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            AppSurfaceCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Theme Mode', style: theme.textTheme.titleSmall),
+                  const SizedBox(height: AppSpacing.sm),
+                  SizedBox(
+                    width: double.infinity,
+                    child: SegmentedButton<ThemeMode>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment<ThemeMode>(
+                          value: ThemeMode.system,
+                          icon: Icon(Icons.brightness_auto_rounded, size: 18),
+                          label: Text('System'),
+                        ),
+                        ButtonSegment<ThemeMode>(
+                          value: ThemeMode.light,
+                          icon: Icon(Icons.light_mode_rounded, size: 18),
+                          label: Text('Light'),
+                        ),
+                        ButtonSegment<ThemeMode>(
+                          value: ThemeMode.dark,
+                          icon: Icon(Icons.dark_mode_rounded, size: 18),
+                          label: Text('Dark'),
+                        ),
+                      ],
+                      selected: {themeMode},
+                      onSelectionChanged: (selection) {
+                        ref
+                            .read(themeModeProvider.notifier)
+                            .setThemeMode(selection.first);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            const SectionHeader(title: 'About'),
+            const SizedBox(height: AppSpacing.sm),
+            AppSurfaceCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const FlashFlowLogo(
+                    size: 46,
+                    showWordmark: true,
+                    showTagline: true,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Divider(color: brand.subtleBorder),
+                  const SizedBox(height: AppSpacing.sm),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Version', style: theme.textTheme.bodyMedium),
+                      Text(
+                        AppConstants.appVersion,
+                        style: theme.textTheme.titleSmall?.tabular,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text('Storage', style: theme.textTheme.bodyMedium),
+                      Text(
+                        'Offline-first (SQLite)',
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
