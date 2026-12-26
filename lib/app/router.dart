@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/widgets/widgets.dart';
 import '../features/analytics/presentation/analytics_screen.dart';
+import '../features/cards/presentation/card_details_screen.dart';
+import '../features/cards/presentation/card_form_screen.dart';
+import '../features/cards/presentation/deck_cards_screen.dart';
 import '../features/decks/presentation/deck_details_screen.dart';
 import '../features/decks/presentation/deck_form_screen.dart';
 import '../features/decks/presentation/decks_screen.dart';
@@ -23,11 +26,21 @@ abstract final class AppRoutes {
   static const String deckCreate = '/decks/new';
   static const String deckDetails = '/decks/:deckId';
   static const String deckEdit = '/decks/:deckId/edit';
+  static const String deckCards = '/decks/:deckId/cards';
+  static const String cardCreate = '/decks/:deckId/cards/new';
+  static const String cardDetails = '/decks/:deckId/cards/:cardId';
+  static const String cardEdit = '/decks/:deckId/cards/:cardId/edit';
   static const String stats = '/stats';
   static const String settings = '/settings';
 
   static String deckDetailsPath(int deckId) => '/decks/$deckId';
   static String deckEditPath(int deckId) => '/decks/$deckId/edit';
+  static String deckCardsPath(int deckId) => '/decks/$deckId/cards';
+  static String cardCreatePath(int deckId) => '/decks/$deckId/cards/new';
+  static String cardDetailsPath(int deckId, int cardId) =>
+      '/decks/$deckId/cards/$cardId';
+  static String cardEditPath(int deckId, int cardId) =>
+      '/decks/$deckId/cards/$cardId/edit';
 }
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -145,6 +158,87 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                           return DeckFormScreen(deckId: deckId);
                         },
                       ),
+                      GoRoute(
+                        path: 'cards',
+                        name: 'deckCards',
+                        parentNavigatorKey: _rootNavigatorKey,
+                        builder: (context, state) {
+                          final deckId = int.tryParse(
+                            state.pathParameters['deckId'] ?? '',
+                          );
+                          if (deckId == null || deckId <= 0) {
+                            return const _InvalidDeckRouteScreen();
+                          }
+                          return DeckCardsScreen(deckId: deckId);
+                        },
+                        routes: [
+                          // Declared before `:cardId` so `/cards/new` never collides.
+                          GoRoute(
+                            path: 'new',
+                            name: 'cardCreate',
+                            parentNavigatorKey: _rootNavigatorKey,
+                            builder: (context, state) {
+                              final deckId = int.tryParse(
+                                state.pathParameters['deckId'] ?? '',
+                              );
+                              if (deckId == null || deckId <= 0) {
+                                return const _InvalidDeckRouteScreen();
+                              }
+                              return CardFormScreen(deckId: deckId);
+                            },
+                          ),
+                          GoRoute(
+                            path: ':cardId',
+                            name: 'cardDetails',
+                            parentNavigatorKey: _rootNavigatorKey,
+                            builder: (context, state) {
+                              final deckId = int.tryParse(
+                                state.pathParameters['deckId'] ?? '',
+                              );
+                              final cardId = int.tryParse(
+                                state.pathParameters['cardId'] ?? '',
+                              );
+                              if (deckId == null || deckId <= 0) {
+                                return const _InvalidDeckRouteScreen();
+                              }
+                              if (cardId == null || cardId <= 0) {
+                                return _InvalidCardRouteScreen(deckId: deckId);
+                              }
+                              return CardDetailsScreen(
+                                deckId: deckId,
+                                cardId: cardId,
+                              );
+                            },
+                            routes: [
+                              GoRoute(
+                                path: 'edit',
+                                name: 'cardEdit',
+                                parentNavigatorKey: _rootNavigatorKey,
+                                builder: (context, state) {
+                                  final deckId = int.tryParse(
+                                    state.pathParameters['deckId'] ?? '',
+                                  );
+                                  final cardId = int.tryParse(
+                                    state.pathParameters['cardId'] ?? '',
+                                  );
+                                  if (deckId == null || deckId <= 0) {
+                                    return const _InvalidDeckRouteScreen();
+                                  }
+                                  if (cardId == null || cardId <= 0) {
+                                    return _InvalidCardRouteScreen(
+                                      deckId: deckId,
+                                    );
+                                  }
+                                  return CardFormScreen(
+                                    deckId: deckId,
+                                    cardId: cardId,
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ],
@@ -197,6 +291,26 @@ class _InvalidDeckRouteScreen extends StatelessWidget {
         message: 'The requested deck could not be found.',
         actionLabel: 'Back to My Decks',
         onAction: () => context.go(AppRoutes.decks),
+      ),
+    );
+  }
+}
+
+class _InvalidCardRouteScreen extends StatelessWidget {
+  const _InvalidCardRouteScreen({required this.deckId});
+
+  final int deckId;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Card')),
+      body: EmptyStateView(
+        icon: Icons.note_outlined,
+        title: 'Invalid card link',
+        message: 'The requested flashcard could not be found.',
+        actionLabel: 'Back to Cards',
+        onAction: () => context.go(AppRoutes.deckCardsPath(deckId)),
       ),
     );
   }

@@ -38,6 +38,10 @@ class CardsDao extends DatabaseAccessor<AppDatabase> with _$CardsDaoMixin {
     return (select(cards)..where((t) => t.id.equals(id))).getSingleOrNull();
   }
 
+  Stream<CardRow?> watchCardById(int id) {
+    return (select(cards)..where((t) => t.id.equals(id))).watchSingleOrNull();
+  }
+
   Future<int> updateCardRow(int id, CardsCompanion entry) {
     return (update(cards)..where((t) => t.id.equals(id))).write(entry);
   }

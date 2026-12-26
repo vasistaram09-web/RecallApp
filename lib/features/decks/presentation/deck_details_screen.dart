@@ -244,8 +244,8 @@ class DeckDetailsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                // Future study / flashcard entry point
-                const SectionHeader(title: 'Study & Flashcards'),
+                // Flashcard management & upcoming study entry point
+                const SectionHeader(title: 'Flashcards & Study'),
                 const SizedBox(height: AppSpacing.sm),
                 AppSurfaceCard(
                   padding: AppSpacing.cardPaddingLarge,
@@ -259,7 +259,7 @@ class DeckDetailsScreen extends ConsumerWidget {
                           borderRadius: AppRadii.lgBorder,
                         ),
                         child: Icon(
-                          Icons.play_lesson_outlined,
+                          Icons.library_books_outlined,
                           color: accent,
                           size: 27,
                         ),
@@ -275,31 +275,62 @@ class DeckDetailsScreen extends ConsumerWidget {
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
-                        'Card creation and FSRS study sessions for this deck '
-                        'will connect here in upcoming modules.',
+                        summary.totalCards == 0
+                            ? 'Add flashcards to build this deck. Study sessions '
+                                'will connect here in Module 7.'
+                            : 'Browse, search, and edit your cards. Study sessions '
+                                'will connect here in Module 7.',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: brand.textSecondary,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.md),
-                      FlashFlowPrimaryButton(
-                        label: summary.dueCards > 0
-                            ? 'Study Due Cards'
-                            : 'Study Session',
-                        icon: Icons.bolt_rounded,
-                        onPressed: () {
-                          ScaffoldMessenger.of(context)
-                            ..hideCurrentSnackBar()
-                            ..showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Flashcard creation and study sessions arrive '
-                                  'in the next modules.',
-                                ),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FlashFlowPrimaryButton(
+                              label: 'View Cards',
+                              icon: Icons.style_outlined,
+                              onPressed: () => context.push(
+                                AppRoutes.deckCardsPath(deck.id),
                               ),
-                            );
-                        },
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: FlashFlowSecondaryButton(
+                              label: 'Add Card',
+                              icon: Icons.add_rounded,
+                              onPressed: () => context.push(
+                                AppRoutes.cardCreatePath(deck.id),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          icon: const Icon(Icons.bolt_rounded, size: 19),
+                          label: Text(
+                            summary.dueCards > 0
+                                ? 'Study Due Cards'
+                                : 'Study Session',
+                          ),
+                          onPressed: () {
+                            ScaffoldMessenger.of(context)
+                              ..hideCurrentSnackBar()
+                              ..showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Guided study sessions arrive in Module 7.',
+                                  ),
+                                ),
+                              );
+                          },
+                        ),
                       ),
                     ],
                   ),

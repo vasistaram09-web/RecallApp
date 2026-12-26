@@ -5,6 +5,7 @@ import '../../../core/database/daos/cards_dao.dart';
 import '../../../core/database/database_exception.dart';
 import '../domain/card_repository.dart';
 import '../domain/card_state.dart';
+import '../domain/card_validator.dart';
 import '../domain/study_card.dart';
 import 'card_mapper.dart';
 
@@ -26,8 +27,8 @@ class DriftCardRepository implements CardRepository {
     int lapses = 0,
     CardState state = CardState.newCard,
   }) {
-    final trimmedQuestion = question.trim();
-    final trimmedAnswer = answer.trim();
+    final trimmedQuestion = CardValidator.normalizeContent(question);
+    final trimmedAnswer = CardValidator.normalizeContent(answer);
     if (trimmedQuestion.isEmpty) {
       throw const DatabaseOperationException('Card question cannot be empty.');
     }
@@ -89,9 +90,14 @@ class DriftCardRepository implements CardRepository {
   }
 
   @override
+  Stream<StudyCard?> watchCardById(int id) {
+    return _dao.watchCardById(id).map((row) => row?.toDomain());
+  }
+
+  @override
   Future<StudyCard> updateCard(StudyCard card) {
-    final trimmedQuestion = card.question.trim();
-    final trimmedAnswer = card.answer.trim();
+    final trimmedQuestion = CardValidator.normalizeContent(card.question);
+    final trimmedAnswer = CardValidator.normalizeContent(card.answer);
     if (trimmedQuestion.isEmpty) {
       throw const DatabaseOperationException('Card question cannot be empty.');
     }
@@ -123,6 +129,44 @@ class DriftCardRepository implements CardRepository {
       if (reloaded == null) {
         throw DatabaseOperationException(
           'Updated card #${card.id} could not be reloaded.',
+        );
+      }
+      return reloaded.toDomain();
+    });
+  }
+
+  @override
+  Future<StudyCard> updateCardContent({
+    required int id,
+    required String question,
+    required String answer,
+  }) {
+    final trimmedQuestion = CardValidator.normalizeContent(question);
+    final trimmedAnswer = CardValidator.normalizeContent(answer);
+    if (trimmedQuestion.isEmpty) {
+      throw const DatabaseOperationException('Card question cannot be empty.');
+    }
+    if (trimmedAnswer.isEmpty) {
+      throw const DatabaseOperationException('Card answer cannot be empty.');
+    }
+
+    return runDatabaseOperation('Failed to update card #$id.', () async {
+      final now = DateTime.now();
+      final updatedRows = await _dao.updateCardRow(
+        id,
+        CardsCompanion(
+          question: Value(trimmedQuestion),
+          answer: Value(trimmedAnswer),
+          updatedAt: Value(now),
+        ),
+      );
+      if (updatedRows == 0) {
+        throw DatabaseOperationException('Card #$id was not found.');
+      }
+      final reloaded = await _dao.getCardById(id);
+      if (reloaded == null) {
+        throw DatabaseOperationException(
+          'Updated card #$id could not be reloaded.',
         );
       }
       return reloaded.toDomain();

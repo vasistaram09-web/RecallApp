@@ -21,7 +21,17 @@ abstract interface class CardRepository {
 
   Future<StudyCard?> getCardById(int id);
 
+  Stream<StudyCard?> watchCardById(int id);
+
   Future<StudyCard> updateCard(StudyCard card);
+
+  /// Updates only a card's front/back content and `updatedAt` timestamp,
+  /// preserving all FSRS scheduling fields and review metadata.
+  Future<StudyCard> updateCardContent({
+    required int id,
+    required String question,
+    required String answer,
+  });
 
   Future<bool> deleteCard(int id);
 
