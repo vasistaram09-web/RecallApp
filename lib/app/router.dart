@@ -15,6 +15,11 @@ import '../features/onboarding/data/onboarding_providers.dart';
 import '../features/onboarding/presentation/launch_loading_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
+import '../features/study/domain/study_mode.dart';
+import '../features/study/domain/study_session_state.dart';
+import '../features/study/presentation/focus_mode_screen.dart';
+import '../features/study/presentation/study_complete_screen.dart';
+import '../features/study/presentation/study_session_screen.dart';
 import 'app_shell.dart';
 
 /// Centralized route paths and helpers for FlashFlow.
@@ -30,6 +35,9 @@ abstract final class AppRoutes {
   static const String cardCreate = '/decks/:deckId/cards/new';
   static const String cardDetails = '/decks/:deckId/cards/:cardId';
   static const String cardEdit = '/decks/:deckId/cards/:cardId/edit';
+  static const String study = '/study/:deckId';
+  static const String studyComplete = '/study/:deckId/complete';
+  static const String focus = '/focus';
   static const String stats = '/stats';
   static const String settings = '/settings';
 
@@ -41,6 +49,9 @@ abstract final class AppRoutes {
       '/decks/$deckId/cards/$cardId';
   static String cardEditPath(int deckId, int cardId) =>
       '/decks/$deckId/cards/$cardId/edit';
+  static String studyPath(int deckId, {StudyMode mode = StudyMode.due}) =>
+      '/study/$deckId?mode=${mode.name}';
+  static String studyCompletePath(int deckId) => '/study/$deckId/complete';
 }
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>(debugLabel: 'root');
@@ -99,6 +110,44 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         name: 'onboarding',
         pageBuilder: (context, state) =>
             const NoTransitionPage(child: OnboardingScreen()),
+      ),
+      GoRoute(
+        path: AppRoutes.focus,
+        name: 'focus',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) => const FocusModeScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.study,
+        name: 'study',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (context, state) {
+          final deckId = int.tryParse(state.pathParameters['deckId'] ?? '');
+          if (deckId == null || deckId <= 0) {
+            return const _InvalidDeckRouteScreen();
+          }
+          final mode = StudyMode.fromQueryParam(
+            state.uri.queryParameters['mode'],
+          );
+          return StudySessionScreen(deckId: deckId, mode: mode);
+        },
+        routes: [
+          GoRoute(
+            path: 'complete',
+            name: 'studyComplete',
+            parentNavigatorKey: _rootNavigatorKey,
+            builder: (context, state) {
+              final deckId = int.tryParse(state.pathParameters['deckId'] ?? '');
+              if (deckId == null || deckId <= 0) {
+                return const _InvalidDeckRouteScreen();
+              }
+              final summary = state.extra is StudySessionSummary
+                  ? state.extra! as StudySessionSummary
+                  : null;
+              return StudyCompleteScreen(deckId: deckId, summary: summary);
+            },
+          ),
+        ],
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

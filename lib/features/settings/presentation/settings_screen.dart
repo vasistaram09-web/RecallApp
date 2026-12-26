@@ -1,9 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/router.dart';
 import '../../../app/theme/theme.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../study/domain/voice_language.dart';
+import '../../study/providers/voice_assistant_controller.dart';
 
 /// Module 1 Settings screen featuring live System / Light / Dark theme switching.
 ///
@@ -16,6 +20,8 @@ class SettingsScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final brand = FlashFlowTheme.of(context);
     final themeMode = ref.watch(themeModeProvider);
+    final voiceState = ref.watch(voiceAssistantControllerProvider);
+    final voiceController = ref.read(voiceAssistantControllerProvider.notifier);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -62,6 +68,83 @@ class SettingsScreen extends ConsumerWidget {
                             .read(themeModeProvider.notifier)
                             .setThemeMode(selection.first);
                       },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            const SectionHeader(
+              title: 'Study Tools',
+              subtitle: 'Voice Assistant and Focus Mode preferences',
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            AppSurfaceCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Material(
+                    type: MaterialType.transparency,
+                    child: SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Voice Assistant'),
+                      subtitle: Text(
+                        'Read questions and answers aloud during study sessions',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: brand.textMuted,
+                        ),
+                      ),
+                      value: voiceState.isEnabled,
+                      onChanged: voiceController.setEnabled,
+                    ),
+                  ),
+                  if (voiceState.isEnabled) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Text('Voice Language', style: theme.textTheme.labelLarge),
+                    const SizedBox(height: AppSpacing.xs),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<VoiceLanguage>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment<VoiceLanguage>(
+                            value: VoiceLanguage.english,
+                            label: Text('English'),
+                          ),
+                          ButtonSegment<VoiceLanguage>(
+                            value: VoiceLanguage.tamil,
+                            label: Text('Tamil'),
+                          ),
+                        ],
+                        selected: {voiceState.language},
+                        onSelectionChanged: (selection) {
+                          voiceController.setLanguage(selection.first);
+                        },
+                      ),
+                    ),
+                    if (voiceState.statusMessage != null) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        voiceState.statusMessage!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: brand.textMuted,
+                        ),
+                      ),
+                    ],
+                  ],
+                  const SizedBox(height: AppSpacing.sm),
+                  Divider(color: brand.subtleBorder),
+                  Material(
+                    type: MaterialType.transparency,
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.do_not_disturb_on_outlined),
+                      title: const Text('Focus Mode'),
+                      subtitle: const Text(
+                        'Timer, daily schedules, reminders & DND access',
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push(AppRoutes.focus),
                     ),
                   ),
                 ],

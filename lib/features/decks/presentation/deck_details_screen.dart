@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/router.dart';
 import '../../../app/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
+import '../../study/domain/study_mode.dart';
 import '../data/decks_providers.dart';
 import '../domain/deck_summary.dart';
 import 'widgets/deck_card.dart';
@@ -276,20 +277,44 @@ class DeckDetailsScreen extends ConsumerWidget {
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         summary.totalCards == 0
-                            ? 'Add flashcards to build this deck. Study sessions '
-                                'will connect here in Module 7.'
-                            : 'Browse, search, and edit your cards. Study sessions '
-                                'will connect here in Module 7.',
+                            ? 'Add flashcards to build this deck, then start a '
+                                'focused review session.'
+                            : 'Study due cards with spaced repetition or '
+                                'practice all cards in this deck.',
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: brand.textSecondary,
                         ),
                       ),
                       const SizedBox(height: AppSpacing.md),
+                      FlashFlowPrimaryButton(
+                        label: summary.dueCards > 0
+                            ? 'Study Due Cards'
+                            : 'Study Session',
+                        icon: Icons.bolt_rounded,
+                        onPressed: () => context.push(
+                          AppRoutes.studyPath(deck.id, mode: StudyMode.due),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          icon: const Icon(
+                            Icons.play_lesson_outlined,
+                            size: 19,
+                          ),
+                          label: const Text('Study All Cards'),
+                          onPressed: () => context.push(
+                            AppRoutes.studyPath(deck.id, mode: StudyMode.all),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
                       Row(
                         children: [
                           Expanded(
-                            child: FlashFlowPrimaryButton(
+                            child: FlashFlowSecondaryButton(
                               label: 'View Cards',
                               icon: Icons.style_outlined,
                               onPressed: () => context.push(
@@ -308,29 +333,6 @@ class DeckDetailsScreen extends ConsumerWidget {
                             ),
                           ),
                         ],
-                      ),
-                      const SizedBox(height: AppSpacing.sm),
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          icon: const Icon(Icons.bolt_rounded, size: 19),
-                          label: Text(
-                            summary.dueCards > 0
-                                ? 'Study Due Cards'
-                                : 'Study Session',
-                          ),
-                          onPressed: () {
-                            ScaffoldMessenger.of(context)
-                              ..hideCurrentSnackBar()
-                              ..showSnackBar(
-                                const SnackBar(
-                                  content: Text(
-                                    'Guided study sessions arrive in Module 7.',
-                                  ),
-                                ),
-                              );
-                          },
-                        ),
                       ),
                     ],
                   ),

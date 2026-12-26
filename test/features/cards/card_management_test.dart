@@ -206,6 +206,8 @@ void main() {
         await tester.tap(find.text('Algorithms'));
         await _pumpFrames(tester);
 
+        await tester.ensureVisible(find.text('View Cards'));
+        await _pumpFrames(tester, count: 2);
         await tester.tap(find.text('View Cards'));
         await _pumpFrames(tester);
         expect(find.text('No flashcards yet'), findsOneWidget);
