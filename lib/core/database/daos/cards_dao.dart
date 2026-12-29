@@ -97,4 +97,49 @@ class CardsDao extends DatabaseAccessor<AppDatabase> with _$CardsDaoMixin {
 
     return query.watch();
   }
+
+  /// Watches aggregated due/overdue/upcoming/new card counts in a single
+  /// SQLite query without loading card question/answer text into memory.
+  Stream<
+    ({
+      int totalCards,
+      int overdueCards,
+      int dueToday,
+      int upcomingTomorrow,
+      int newCards,
+    })
+  >
+  watchCardOverviewCounts({
+    required DateTime startOfToday,
+    required DateTime now,
+    required DateTime endOfTomorrow,
+  }) {
+    final query = customSelect(
+      '''
+      SELECT
+        COUNT(*) AS total_cards,
+        COALESCE(SUM(CASE WHEN due_date < ?1 THEN 1 ELSE 0 END), 0) AS overdue_cards,
+        COALESCE(SUM(CASE WHEN due_date >= ?1 AND due_date <= ?2 THEN 1 ELSE 0 END), 0) AS due_today,
+        COALESCE(SUM(CASE WHEN due_date > ?2 AND due_date <= ?3 THEN 1 ELSE 0 END), 0) AS upcoming_tomorrow,
+        COALESCE(SUM(CASE WHEN state = 0 THEN 1 ELSE 0 END), 0) AS new_cards
+      FROM cards
+      ''',
+      variables: [
+        Variable.withDateTime(startOfToday),
+        Variable.withDateTime(now),
+        Variable.withDateTime(endOfTomorrow),
+      ],
+      readsFrom: {attachedDatabase.cards},
+    );
+
+    return query.watchSingle().map(
+      (row) => (
+        totalCards: row.read<int>('total_cards'),
+        overdueCards: row.read<int>('overdue_cards'),
+        dueToday: row.read<int>('due_today'),
+        upcomingTomorrow: row.read<int>('upcoming_tomorrow'),
+        newCards: row.read<int>('new_cards'),
+      ),
+    );
+  }
 }

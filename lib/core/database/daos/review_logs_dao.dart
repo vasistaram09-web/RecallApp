@@ -47,4 +47,23 @@ class ReviewLogsDao extends DatabaseAccessor<AppDatabase>
     final query = selectOnly(reviewLogs)..addColumns([countExp]);
     return query.watchSingle().map((row) => row.read(countExp) ?? 0);
   }
+
+  /// Watches all review log timestamps and ratings (newest-first) for
+  /// streak, weekly activity, and recent-activity aggregation without loading
+  /// flashcard content.
+  Stream<List<({DateTime reviewedAt, int rating})>> watchReviewEvents() {
+    final query = selectOnly(reviewLogs)
+      ..addColumns([reviewLogs.reviewedAt, reviewLogs.rating])
+      ..orderBy([OrderingTerm.desc(reviewLogs.reviewedAt)]);
+    return query.watch().map(
+      (rows) => rows
+          .map(
+            (row) => (
+              reviewedAt: row.read(reviewLogs.reviewedAt)!,
+              rating: row.read(reviewLogs.rating)!,
+            ),
+          )
+          .toList(growable: false),
+    );
+  }
 }

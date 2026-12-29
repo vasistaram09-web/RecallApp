@@ -91,6 +91,9 @@ void main() {
 
       expect(find.byType(OnboardingScreen), findsNothing);
       expect(find.text('Today at a Glance'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
     });
 
     testWidgets('outdated onboarding_version re-presents Onboarding', (
@@ -181,6 +184,9 @@ void main() {
         await settings.readSetting(OnboardingKeys.version),
         OnboardingKeys.currentVersion.toString(),
       );
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
     });
 
     testWidgets('Finish persists completion and survives app restart', (
