@@ -209,4 +209,79 @@ class DecksDao extends DatabaseAccessor<AppDatabase> with _$DecksDaoMixin {
       lastStudiedAt: lastStudiedAt,
     );
   }
+
+  /// Watches per-deck analytics aggregates in a single SQLite query without
+  /// loading flashcard question/answer content.
+  Stream<
+    List<
+      ({
+        int deckId,
+        String name,
+        int color,
+        int totalCards,
+        int dueCards,
+        int reviewStateCards,
+        int cardsWithLapses,
+        int totalReviews,
+      })
+    >
+  >
+  watchDeckAnalytics({required DateTime asOf}) {
+    final query = customSelect(
+      '''
+      SELECT
+        d.id AS deck_id,
+        d.name AS name,
+        d.color AS color,
+        COALESCE(cs.total_cards, 0) AS total_cards,
+        COALESCE(cs.due_cards, 0) AS due_cards,
+        COALESCE(cs.review_state_cards, 0) AS review_state_cards,
+        COALESCE(cs.cards_with_lapses, 0) AS cards_with_lapses,
+        COALESCE(rs.total_reviews, 0) AS total_reviews
+      FROM decks d
+      LEFT JOIN (
+        SELECT
+          deck_id,
+          COUNT(*) AS total_cards,
+          SUM(CASE WHEN due_date <= ?1 THEN 1 ELSE 0 END) AS due_cards,
+          SUM(CASE WHEN state = 2 THEN 1 ELSE 0 END) AS review_state_cards,
+          SUM(CASE WHEN lapses > 0 THEN 1 ELSE 0 END) AS cards_with_lapses
+        FROM cards
+        GROUP BY deck_id
+      ) cs ON cs.deck_id = d.id
+      LEFT JOIN (
+        SELECT
+          c.deck_id AS deck_id,
+          COUNT(rl.id) AS total_reviews
+        FROM review_logs rl
+        INNER JOIN cards c ON c.id = rl.card_id
+        GROUP BY c.deck_id
+      ) rs ON rs.deck_id = d.id
+      ORDER BY due_cards DESC, total_reviews DESC, d.name ASC
+      ''',
+      variables: [Variable.withDateTime(asOf)],
+      readsFrom: {
+        attachedDatabase.decks,
+        attachedDatabase.cards,
+        attachedDatabase.reviewLogs,
+      },
+    );
+
+    return query.watch().map(
+      (rows) => rows
+          .map(
+            (row) => (
+              deckId: row.read<int>('deck_id'),
+              name: row.read<String>('name'),
+              color: row.read<int>('color'),
+              totalCards: row.read<int>('total_cards'),
+              dueCards: row.read<int>('due_cards'),
+              reviewStateCards: row.read<int>('review_state_cards'),
+              cardsWithLapses: row.read<int>('cards_with_lapses'),
+              totalReviews: row.read<int>('total_reviews'),
+            ),
+          )
+          .toList(growable: false),
+    );
+  }
 }

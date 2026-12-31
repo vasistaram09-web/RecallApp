@@ -50,7 +50,7 @@ void main() {
     // Switch to Stats
     await tester.tap(find.text('Stats'));
     await tester.pumpAndSettle();
-    expect(find.text('Memory insights coming soon'), findsOneWidget);
+    expect(find.text('Analytics'), findsOneWidget);
 
     // Switch to Settings
     await tester.tap(find.text('Settings'));
